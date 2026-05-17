@@ -340,11 +340,8 @@ func (req *Req) Secure() bool {
 func (req *Req) IP() string {
 	if req.c.app.config.TrustProxy {
 		if xff := req.c.r.Header.Get("X-Forwarded-For"); xff != "" {
-			if i := strings.IndexByte(xff, ','); i != -1 {
-				return strings.TrimSpace(xff[:i])
-			}
-
-			return strings.TrimSpace(xff)
+			firstIP, _, _ := strings.Cut(xff, ",")
+			return strings.TrimSpace(firstIP)
 		}
 
 		if xri := req.c.r.Header.Get("X-Real-IP"); xri != "" {
@@ -504,8 +501,8 @@ func (req *Req) Hostname() string {
 		return host[1:end]
 	}
 
-	if i := strings.IndexByte(host, ':'); i != -1 {
-		return host[:i]
+	if before, _, found := strings.Cut(host, ":"); found {
+		return before
 	}
 
 	return host
@@ -746,13 +743,11 @@ func parseAcceptHeader(header string) []acceptItem {
 
 		item := acceptItem{q: 1.0}
 
-		semi := strings.IndexByte(part, ';')
-		if semi == -1 {
-			item.value = strings.ToLower(strings.TrimSpace(part))
-		} else {
-			item.value = strings.ToLower(strings.TrimSpace(part[:semi]))
-			param := strings.TrimSpace(part[semi+1:])
+		before, after, found := strings.Cut(part, ";")
+		item.value = strings.ToLower(strings.TrimSpace(before))
 
+		if found {
+			param := strings.TrimSpace(after)
 			if strings.HasPrefix(param, "q=") {
 				item.q = parseQ(param[2:])
 			}
@@ -846,17 +841,17 @@ type RangeResult struct {
 }
 
 func parseRange(header string, size int64, combine bool) (*RangeResult, int) {
-	eq := strings.IndexByte(header, '=')
-	if eq == -1 {
+	beforeEq, afterEq, foundEq := strings.Cut(header, "=")
+	if !foundEq {
 		return nil, RangeMalformed
 	}
 
-	rangeType := strings.TrimSpace(header[:eq])
+	rangeType := strings.TrimSpace(beforeEq)
 	if rangeType == "" {
 		return nil, RangeMalformed
 	}
 
-	raw := header[eq+1:]
+	raw := afterEq
 	parts := strings.Split(raw, ",")
 	ranges := make([]Range, 0, len(parts))
 
@@ -866,13 +861,13 @@ func parseRange(header string, size int64, combine bool) (*RangeResult, int) {
 			return nil, RangeMalformed
 		}
 
-		dash := strings.IndexByte(part, '-')
-		if dash == -1 {
+		beforeDash, afterDash, foundDash := strings.Cut(part, "-")
+		if !foundDash {
 			return nil, RangeMalformed
 		}
 
-		startStr := strings.TrimSpace(part[:dash])
-		endStr := strings.TrimSpace(part[dash+1:])
+		startStr := strings.TrimSpace(beforeDash)
+		endStr := strings.TrimSpace(afterDash)
 
 		var start, end int64
 

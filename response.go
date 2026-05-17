@@ -466,9 +466,39 @@ func (res *Res) Vary(field string) *Res {
 		return res
 	}
 
-	for v := range strings.SplitSeq(vary, ",") {
-		if strings.EqualFold(strings.TrimSpace(v), field) {
-			return res
+	if vary == field {
+		return res
+	}
+
+	s := vary
+
+	var part string
+	var i, l, r int
+
+	for len(s) > 0 {
+		i = strings.IndexByte(s, ',')
+		if i != -1 {
+			part = s[:i]
+			s = s[i+1:]
+		} else {
+			part = s
+			s = ""
+		}
+
+		l = 0
+		r = len(part) - 1
+		for l <= r && (part[l] == ' ' || part[l] == '\t') {
+			l++
+		}
+		for r >= l && (part[r] == ' ' || part[r] == '\t') {
+			r--
+		}
+
+		if l <= r {
+			part = part[l : r+1]
+			if len(part) == len(field) && strings.EqualFold(part, field) {
+				return res
+			}
 		}
 	}
 

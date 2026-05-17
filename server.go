@@ -87,7 +87,7 @@ func (sc ServerConfig) start(ctx context.Context, app *App, tls bool) error {
 
 	printBanner(listener.Addr().String())
 
-	wg := sync.WaitGroup{}
+	var wg sync.WaitGroup
 	defer wg.Wait()
 
 	gCtx, cancel := context.WithCancel(ctx)
