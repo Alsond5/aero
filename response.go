@@ -80,8 +80,8 @@ func (res *Res) SendString(body string) error {
 		return nil
 	}
 
-	if res.c.w.Header().Get(HeaderContentType) == "" {
-		res.c.w.Header().Set(HeaderContentType, "text/plain; charset=utf-8")
+	if _, ok := res.c.w.Header()[HeaderContentType]; !ok {
+		res.c.w.Header()[HeaderContentType] = []string{"text/plain; charset=utf-8"}
 	}
 
 	res.c.w.WriteHeader(res.c.status)
@@ -104,8 +104,8 @@ func (res *Res) SendBytes(body []byte) error {
 		return nil
 	}
 
-	if res.c.w.Header().Get(HeaderContentType) == "" {
-		res.c.w.Header().Set(HeaderContentType, "application/octet-stream")
+	if _, ok := res.c.w.Header()[HeaderContentType]; !ok {
+		res.c.w.Header()[HeaderContentType] = []string{"application/octet-stream"}
 	}
 
 	return res.c.send(body)
@@ -120,8 +120,8 @@ func (res *Res) JSON(body any) error {
 		return nil
 	}
 
-	if res.c.w.Header().Get(HeaderContentType) == "" {
-		res.c.w.Header().Set(HeaderContentType, "application/json; charset=utf-8")
+	if _, ok := res.c.w.Header()[HeaderContentType]; !ok {
+		res.c.w.Header()[HeaderContentType] = []string{"application/json; charset=utf-8"}
 	}
 
 	res.c.w.WriteHeader(res.c.status)
@@ -198,8 +198,10 @@ func (res *Res) SendStatus(code int) error {
 		return nil
 	}
 
-	res.c.Status(code)
-	res.c.w.WriteHeader(res.c.status)
+	res.Status(code)
+	if res.c.status != 200 {
+		res.c.w.WriteHeader(res.c.status)
+	}
 
 	return nil
 }
@@ -672,7 +674,9 @@ func (res *Res) send(body []byte) error {
 		body = nil
 	}
 
-	res.c.w.WriteHeader(res.c.status)
+	if res.c.status != http.StatusOK {
+		res.c.w.WriteHeader(res.c.status)
+	}
 	res.c.written = true
 
 	if res.c.Method() == http.MethodHead || body == nil {
