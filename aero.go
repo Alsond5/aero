@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -193,6 +195,60 @@ func (a *App) Use(handlers ...HandlerFunc) {
 	defer a.mu.Unlock()
 
 	a.middlewares = append(a.middlewares, handlers...)
+}
+
+// Static registers GET and HEAD routes that serve files from root under
+// the given URL prefix. Path traversal outside root is rejected with a 404.
+//
+//	app.Static("/assets", "./public")
+//	app.Static("/files", "./uploads", aero.StaticConfig{
+//		MaxAge: 86400,
+//		Browse: true,
+//	})
+func (a *App) Static(prefix, root string, config ...StaticConfig) {
+	cfg := defaultStaticConfig()
+	if len(config) > 0 {
+		c := config[0]
+		if c.Index != "" {
+			cfg.Index = c.Index
+		}
+		cfg.Browse = c.Browse
+		cfg.MaxAge = c.MaxAge
+		cfg.NotFoundHandler = c.NotFoundHandler
+	}
+
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		panic("aero: Static: cannot resolve root path: " + err.Error())
+	}
+
+	prefix = strings.TrimRight(prefix, "/")
+	if prefix == "" {
+		prefix = "/"
+	}
+
+	notFound := cfg.NotFoundHandler
+	if notFound == nil {
+		notFound = a.NotFoundHandler
+	}
+
+	var cacheControl string
+	if cfg.MaxAge > 0 {
+		cacheControl = "public, max-age=" + itoa(cfg.MaxAge)
+	}
+
+	handler := func(c *Ctx) error {
+		return serveStatic(c, c.r.URL.Path, prefix, absRoot, cacheControl, cfg, notFound)
+	}
+
+	wildcardPath := prefix + "/*"
+	a.add(http.MethodGet, wildcardPath, []HandlerFunc{handler})
+	a.add(http.MethodHead, wildcardPath, []HandlerFunc{handler})
+
+	if prefix != "/" {
+		a.add(http.MethodGet, prefix, []HandlerFunc{handler})
+		a.add(http.MethodHead, prefix, []HandlerFunc{handler})
+	}
 }
 
 // Group creates a new route group with the given path prefix and optional

@@ -33,6 +33,7 @@ type Ctx struct {
 	params      ParamValues
 	paramsCount int
 	query       url.Values
+	locals      map[string]any
 	status      int
 	size        int64
 	written     bool
@@ -86,4 +87,8 @@ func (c *Ctx) reset(w http.ResponseWriter, r *http.Request) {
 	c.queryParsed = false
 	c.formParsed = false
 	c.isHijacked = false
+
+	if c.locals != nil {
+		clear(c.locals)
+	}
 }

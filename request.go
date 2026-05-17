@@ -422,6 +422,39 @@ func (req *Req) Context() context.Context {
 	return req.c.r.Context()
 }
 
+// Locals stores or retrieves a request-scoped value by key. It is the
+// idiomatic way to pass data between middlewares and handlers within a
+// single request.
+//
+// When called with a value argument, it stores the value and returns it.
+// When called with only a key, it returns the current value or nil.
+// The map is allocated lazily — requests that never call Locals pay no
+// allocation cost.
+//
+//	// middleware
+//	func auth(c *aero.Ctx) error {
+//		c.Locals("userID", 42)
+//		return c.Next()
+//	}
+//
+//	// handler
+//	id := c.Locals("userID").(int)
+func (c *Ctx) Locals(key string, value ...any) any {
+	if len(value) > 0 {
+		if c.locals == nil {
+			c.locals = make(map[string]any)
+		}
+		c.locals[key] = value[0]
+		return value[0]
+	}
+
+	if c.locals == nil {
+		return nil
+	}
+
+	return c.locals[key]
+}
+
 // Cookie returns the named cookie from the request.
 // Returns [http.ErrNoCookie] if the cookie is not present.
 func (req *Req) Cookie(name string) (*http.Cookie, error) {
