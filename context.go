@@ -85,4 +85,5 @@ func (c *Ctx) reset(w http.ResponseWriter, r *http.Request) {
 	c.written = false
 	c.queryParsed = false
 	c.formParsed = false
+	c.isHijacked = false
 }

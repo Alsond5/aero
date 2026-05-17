@@ -61,7 +61,7 @@ func (req *Req) Headers() http.Header {
 //
 //	best := c.Req.Accepts("text/html", "application/json")
 func (req *Req) Accepts(types ...string) string {
-	header := req.c.r.Header.Get("Accepts")
+	header := req.c.r.Header.Get("Accept")
 	if header == "" {
 		if len(types) > 0 {
 			return types[0]
@@ -312,6 +312,15 @@ func (req *Req) QueryAll() url.Values {
 // When [Config.TrustProxy] is enabled, the X-Forwarded-Proto header is
 // consulted first.
 func (req *Req) Protocol() string {
+	if req.c.app.config.TrustProxy {
+		if proto := req.c.r.Header.Get("X-Forwarded-Proto"); proto != "" {
+			if before, _, ok := strings.Cut(proto, ","); ok {
+				return strings.ToLower(strings.TrimSpace(before))
+			}
+			return strings.ToLower(strings.TrimSpace(proto))
+		}
+	}
+
 	if req.c.r.TLS != nil {
 		return "https"
 	}

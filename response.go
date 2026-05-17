@@ -81,7 +81,7 @@ func (res *Res) SendString(body string) error {
 	}
 
 	if res.c.w.Header().Get(HeaderContentType) == "" {
-		res.c.w.Header().Set(HeaderContentType, "text/html; charset=utf-8")
+		res.c.w.Header().Set(HeaderContentType, "text/plain; charset=utf-8")
 	}
 
 	res.c.w.WriteHeader(res.c.status)
@@ -665,7 +665,7 @@ func isSubPath(root, fullPath string) bool {
 		return false
 	}
 
-	return rel != ".." && len(rel) >= 2 && rel[:2] != ".."
+	return rel != ".." && strings.HasPrefix(rel, "../")
 }
 
 func itoa(n int) string {

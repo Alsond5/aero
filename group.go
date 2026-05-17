@@ -65,10 +65,11 @@ func (g *Group) OPTIONS(path string, h HandlerFunc, m ...HandlerFunc) {
 //	v2 := api.Group("/v2", versionMiddleware)  // → prefix: /api/v2
 func (g *Group) Group(prefix string, m ...HandlerFunc) (group *Group) {
 	group = &Group{
-		prefix:      prefix,
+		prefix:      g.prefix + prefix,
 		app:         g.app,
-		middlewares: make([]HandlerFunc, 0, len(m)),
+		middlewares: make([]HandlerFunc, 0, len(g.middlewares)+len(m)),
 	}
+	group.middlewares = append(group.middlewares, g.middlewares...)
 	group.Use(m...)
 	return
 }

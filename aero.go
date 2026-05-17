@@ -217,6 +217,20 @@ func (a *App) SetValidator(v Validator) {
 	a.validator = v
 }
 
+// OnShutdown registers a function to be called during graceful shutdown,
+// before the HTTP server stops accepting new connections.
+// Hooks are called in the order they were registered.
+//
+//	app.OnShutdown(func() {
+//		db.Close()
+//	})
+func (a *App) OnShutdown(fn func()) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.onShutdown = append(a.onShutdown, fn)
+}
+
 // ServeHTTP implements [http.Handler], enabling Aero to be used with
 // any standard Go HTTP server or middleware.
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
