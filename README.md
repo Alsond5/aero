@@ -40,26 +40,22 @@ package main
 
 import (
 	"fmt"
-	"log/slog"
-	"time"
 
 	"github.com/Alsond5/aero"
+	"github.com/Alsond5/aero/middleware/recovery"
 )
 
 func main() {
 	app := aero.New()
 
-	app.Use(Logger)
+	app.Use(recovery.New())
 
-	app.GET("/api/users/:id", func(c *aero.Ctx) error {
-		id := c.Param("id")
-		return c.JSON(map[string]string{"id": id})
+	app.GET("/api/users/:name", func(c *aero.Ctx) error {
+		name := c.Param("name")
+		return c.SendString("name: " + name)
 	})
 
 	app.GET("/ws", aero.WebSocket(func(ws *aero.WSConn) {
-		ws.Locals("client", "id")
-		fmt.Println(ws.Locals("client"))
-
 		for {
 			mt, msg, err := ws.ReadMessage()
 			if err != nil {
@@ -72,22 +68,6 @@ func main() {
 	}))
 
 	app.Listen(":8080")
-}
-
-func Logger(c *aero.Ctx) error {
-	start := time.Now()
-	err := c.Next()
-	duration := time.Since(start)
-
-	slog.Info("request",
-		"method", c.Method(),
-		"path", c.Path(),
-		"ip", c.IP(),
-		"duration", duration,
-		"status", c.ResponseStatus(),
-	)
-
-	return err
 }
 ```
 
